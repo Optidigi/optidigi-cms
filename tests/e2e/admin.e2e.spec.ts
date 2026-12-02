@@ -82,8 +82,10 @@ test('website members see AI connections read-only and never a key', async ({ pa
   try {
     await login(page, user)
     await page.goto(`/admin/${site}/settings/ai`)
-    await expect(page.getByText('Team model')).toBeVisible()
-    await expect(page.getByText('model-x', { exact: true })).toBeVisible()
+    // The prompt bar's model menu also shows "model-x" once the assistant loads, so look inside the card.
+    const card = page.locator('[data-slot="card"]').filter({ has: page.locator('[data-slot="card-title"]', { hasText: /^Team model$/ }) })
+    await expect(card).toBeVisible()
+    await expect(card.getByText('model-x', { exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: /koppeling toevoegen|add connection/i })).toHaveCount(0)
     await expect(page.locator('body')).not.toContainText('sk-e2e-secret')
   } finally {
