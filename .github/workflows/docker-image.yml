@@ -67,14 +67,14 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - name: Build the release image
         run: docker build --tag "$IMAGE:$GITHUB_SHA" .
-      - name: Upgrade from the image staging runs (:main)
+      - name: Upgrade from the image prod runs (:stable)
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -euo pipefail
           docker exec "$POSTGRES_CONTAINER" createdb -U ci cms_upgrade
-          docker pull --quiet "$IMAGE:main"
-          scripts/upgrade-check.sh "$IMAGE:main" "$IMAGE:$GITHUB_SHA" postgres://ci:ci@127.0.0.1:5432/cms_upgrade
+          docker pull --quiet "$IMAGE:stable"
+          scripts/upgrade-check.sh "$IMAGE:stable" "$IMAGE:$GITHUB_SHA" postgres://ci:ci@127.0.0.1:5432/cms_upgrade
       - name: Install Chromium for the admin journeys
         run: npx --no-install playwright install --with-deps chromium
       - name: Test the image against a fresh database
@@ -112,5 +112,7 @@ jobs:
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io >/dev/null' EXIT
           docker push "$IMAGE:$GITHUB_SHA"
-          docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:main"
-          docker push "$IMAGE:main"
+          for tag in "sha-$GITHUB_SHA" main; do
+            docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:$tag"
+            docker push "$IMAGE:$tag"
+          done
