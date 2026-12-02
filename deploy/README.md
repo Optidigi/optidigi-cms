@@ -1,6 +1,6 @@
 # Deploy Optidigi CMS
 
-GitHub Actions tests and builds the standalone Next.js image, starts it against a fresh database, then publishes passing main revisions to `ghcr.io/optidigi/optidigi-cms`. Each image has a commit tag, and the newest one also has the `main` tag, which staging follows. Production pulls with the server's GHCR login, so the package may be private.
+GitHub Actions tests and builds the standalone Next.js image, starts it against a fresh database, then publishes passing main revisions to `ghcr.io/optidigi/optidigi-cms`. Each image has a commit tag (`sha-<commit>`), and the newest one also has the `main` tag, which staging follows. Prod follows `:stable`, which the **release** workflow moves to an already-built commit (see Optidigi/infra "Release channels"). CI checks that each new image can upgrade a database created by the `:stable` image.
 
 ## Prepare the host
 
