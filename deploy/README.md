@@ -1,6 +1,6 @@
 # Deploy Optidigi CMS
 
-GitHub Actions tests and builds the standalone Next.js image, starts it against a fresh database, then publishes passing main revisions to `ghcr.io/optidigi/optidigi-cms`. Set the GHCR package visibility to **Public** after the first publish so production can pull it anonymously. Each image has a commit tag and the newest release also has the `latest` tag.
+GitHub Actions tests and builds the standalone Next.js image, starts it against a fresh database, then publishes passing main revisions to `ghcr.io/optidigi/optidigi-cms`. Each image has a commit tag, and the newest one also has the `main` tag, which staging follows. Production pulls with the server's GHCR login, so the package may be private.
 
 ## Prepare the host
 
@@ -20,11 +20,11 @@ openssl rand -hex 32 > secrets/preview_signing_key
 
 ## Pull and pin a release
 
-Pull the image before the cutover and record its digest. Start using the digest so migration and app startup use the same release even if `latest` moves. On an update, keep the previous digest for rollback and coordinate a maintenance window if the migration needs one.
+Pull the image before the cutover and record its digest. Start using the digest so migration and app startup use the same release even if `main` moves. On an update, keep the previous digest for rollback and coordinate a maintenance window if the migration needs one.
 
 ```sh
-CMS_IMAGE=ghcr.io/optidigi/optidigi-cms:latest docker compose pull
-docker image inspect ghcr.io/optidigi/optidigi-cms:latest --format '{{index .RepoDigests 0}}'
+CMS_IMAGE=ghcr.io/optidigi/optidigi-cms:main docker compose pull
+docker image inspect ghcr.io/optidigi/optidigi-cms:main --format '{{index .RepoDigests 0}}'
 export CMS_IMAGE='ghcr.io/optidigi/optidigi-cms@sha256:<recorded-digest>'
 ```
 
@@ -62,7 +62,7 @@ The app runs `payload migrate` from the release image before starting Next.js. A
 
 CI publishes an image only for a `main` commit that passed every check, including the upgrade from the previous image (see [Testing and CI](../docs/how-it-works.md#testing-and-ci)).
 
-1. Find the digest in the `main` run's log (`latest: digest: sha256:…`), or pull `latest` and inspect it as above.
+1. Find the digest in the `main` run's log (`main: digest: sha256:…`), or pull `main` and inspect it as above.
 2. On `prod`, in `/srv/prod/infra/stacks/optidigi-cms`, note the current `CMS_IMAGE` line in `.env`; it is the rollback digest.
 3. If the release adds a migration (a new file in `src/migrations`), back up the database first:
    ```sh
