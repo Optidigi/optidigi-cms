@@ -2,7 +2,7 @@ name: optidigi-cms
 
 services:
   app:
-    image: ${CMS_IMAGE:-ghcr.io/optidigi/optidigi-cms:latest}
+    image: ${IMAGE:?Set IMAGE to a pinned image, e.g. ghcr.io/optidigi/optidigi-cms@sha256:...}
     restart: unless-stopped
     init: true
     depends_on:

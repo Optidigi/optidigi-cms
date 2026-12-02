@@ -65,8 +65,15 @@ jobs:
           fi
       - run: npm run test:int
       - run: npm audit --omit=dev --audit-level=high
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build the release image
-        run: docker build --tag "$IMAGE:$GITHUB_SHA" .
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       - name: Upgrade from the image prod runs (:stable)
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
@@ -111,7 +118,6 @@ jobs:
           fi
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io >/dev/null' EXIT
-          docker push "$IMAGE:$GITHUB_SHA"
           for tag in "sha-$GITHUB_SHA" main; do
             docker tag "$IMAGE:$GITHUB_SHA" "$IMAGE:$tag"
             docker push "$IMAGE:$tag"
